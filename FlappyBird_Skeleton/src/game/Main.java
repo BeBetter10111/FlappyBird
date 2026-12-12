@@ -17,7 +17,7 @@ public class Main {
             frame.setResizable(false);
             frame.add(gameLoop);
             frame.pack();
-            frame.setLocationRelativeTo(null);
+            frame.setLocationRelativeTo(null);  
             frame.setVisible(true);
 
             gameLoop.start();
