@@ -23,14 +23,18 @@ public class Pipe implements Updatable, Renderable, Collidable {
     private boolean scored = false;
 
     public Pipe(BufferedImage image, int x, int y, boolean isTop) {
+        this(image, isTop ? flipVertically(image) : null, x, y, isTop);
+    }
+
+    Pipe(BufferedImage image, BufferedImage flippedImage, int x, int y, boolean isTop) {
         this.image = image;
         this.xf = x;
         this.y = y;
         this.isTop = isTop;
-        this.flippedImage = flipVertically(image);
+        this.flippedImage = flippedImage;
     }
 
-    private BufferedImage flipVertically(BufferedImage src) {
+    static BufferedImage flipVertically(BufferedImage src) {
         int w =  src.getWidth();
         int h =  src.getHeight();
         BufferedImage flipped = new BufferedImage(w, h, src.getType());
@@ -56,7 +60,7 @@ public class Pipe implements Updatable, Renderable, Collidable {
     public void render(Graphics2D g) {
         int  w = image.getWidth();
         int h = image.getHeight();
-        int drawX = (int) xf - w/2;
+        int drawX = getLeftEdge();
         if (isTop) {
             g.drawImage(flippedImage, drawX, y-h, null);
         } else {
@@ -68,7 +72,7 @@ public class Pipe implements Updatable, Renderable, Collidable {
     public Rectangle getBounds() {
         int w = image.getWidth();
         int h = image.getHeight();
-        int drawX = (int) xf - w / 2;
+        int drawX = getLeftEdge();
         if (isTop) {
             return new Rectangle(drawX, y - h, w, h);
         } else {
@@ -85,6 +89,9 @@ public class Pipe implements Updatable, Renderable, Collidable {
     }
 
     public int getX() { return (int) xf; }
+    public int getLeftEdge() { return getX() - image.getWidth() / 2; }
+    public int getRightEdge() { return getLeftEdge() + image.getWidth(); }
+    public int getGapEdgeY() { return y; }
     public boolean isScored(){ return scored;}
     public void markScored(){ scored = true;}
     public boolean isTopPipe(){ return isTop;}

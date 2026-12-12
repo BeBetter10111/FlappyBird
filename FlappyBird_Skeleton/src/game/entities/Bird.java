@@ -113,4 +113,5 @@ public class Bird implements Updatable, Renderable, Collidable, Resettable {
 
     public int getX() { return x; }
     public int getY() { return y; }
+    public double getVelocityY() { return velocityY; }
 }

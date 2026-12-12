@@ -11,11 +11,13 @@ import java.util.Random;
 public class PipeFactory {
 
     private final BufferedImage pipeImage;
+    private final BufferedImage flippedPipeImage;
     private final Random        random = new Random();
     private int lastGapCenterY = 0;
 
     public PipeFactory(AssetLoader loader) {
         this.pipeImage = loader.loadScaledImage(AssetPaths.PIPE, 2);
+        this.flippedPipeImage = Pipe.flipVertically(pipeImage);
     }
 
     public List<Pipe> createPipePair() {
@@ -25,11 +27,13 @@ public class PipeFactory {
         lastGapCenterY = gapTopY +  GameConstants.PIPE_GAP/2;
 
         return List.of(
-                new Pipe(pipeImage, GameConstants.PIPE_SPAWN_X, gapTopY, true),
-                new Pipe(pipeImage, GameConstants.PIPE_SPAWN_X, gapBottomY, false)
+                new Pipe(pipeImage, flippedPipeImage, GameConstants.PIPE_SPAWN_X, gapTopY, true),
+                new Pipe(pipeImage, null, GameConstants.PIPE_SPAWN_X, gapBottomY, false)
         );
     }
 
     public int getLastGapCenterY() { return lastGapCenterY; }
+
+    public void setSeed(long seed) { random.setSeed(seed); }
 }
 

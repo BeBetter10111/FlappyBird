@@ -99,6 +99,30 @@ build.bat         # Windows
 
 ---
 
+## Train and Watch a NEAT Agent
+
+Use JDK 21 or newer (`java` and `javac` on `PATH`) and Python 3.10 or newer. Run these commands from the repository root in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r ai/requirements.txt
+.\.venv\Scripts\python ai/flappy_neat.py train --generations 15
+.\.venv\Scripts\python ai/flappy_neat.py evaluate
+.\.venv\Scripts\python ai/flappy_neat.py watch --seed 101
+```
+
+The trainer compiles the Java bridge and runs batches of seeded, pipe-only episodes without opening a window. The agent observes its vertical position and velocity, the horizontal distance to the next pipe, and its vertical offset from the gap. It chooses whether to flap at each tick. Fitness combines pipes cleared and a survival bonus over three fixed training seeds. Each episode runs for up to 3,000 ticks.
+
+Training saves `winner.json` and one checkpoint per generation in `out/neat/run/`. The `evaluate` command compares the winner against random and rule-based agents on five held-out seeds. The initial goal is at least 20 pipes on four seeds. The `watch` command opens Swing and plays one seeded episode using the saved model.
+
+To continue training from a checkpoint produced by your own run, replace the example checkpoint number with the one you want to resume. Choose a new `--run-dir` for a fresh experiment, and pass `--model <path-to-winner.json>` to evaluate or watch its winner.
+
+```powershell
+.\.venv\Scripts\python ai/flappy_neat.py train --resume out/neat/run/checkpoint-15 --generations 5
+```
+
+Run the simulator's repeatability and scoring checks with `.\.venv\Scripts\python -m unittest discover -s ai`.
+
 ## How to Play
 
 | Action | Control | Effect |
