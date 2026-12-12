@@ -87,7 +87,7 @@ java -cp out/local game.Main
 
 ## Play Against and Train a NEAT Agent
 
-Select **Game > Play vs AI** in Swing to play against the bundled model. Press **Space** to start or flap. Both lanes use the same seed and full game rules. If one bird crashes, the other keeps playing until it crashes or reaches the 15,000-tick limit. The higher score wins, with survival time breaking a tie. **Rematch** replays the same seed.
+Swing opens with **You** on the left and **AI** on the right. Press **Space** to start or flap. Both lanes use the same seed and full game rules. If one bird crashes, the other keeps playing until it crashes or reaches the 15,000-tick limit. The higher score wins, with survival time breaking a tie. **Rematch** replays the same seed. Use **Game > Play Solo** to play alone and **Game > Play vs AI** to return to the match.
 
 Run these commands from the repository root in PowerShell with JDK 21 and Python 3.10 or newer:
 

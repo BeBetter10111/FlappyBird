@@ -10,6 +10,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenuBar;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
@@ -27,7 +28,7 @@ public final class DuelWindow {
     public static final int DEFAULT_TICKS = 15000;
     private static final double NANOS_PER_TICK = 1_000_000_000.0 / GameConstants.FPS;
 
-    private final JFrame frame = new JFrame("Flappy Bird - Play vs NEAT");
+    private final JFrame frame = new JFrame("Flappy Bird - Play vs AI");
     private final JLabel playerScore = new JLabel("", SwingConstants.CENTER);
     private final JLabel opponentScore = new JLabel("", SwingConstants.CENTER);
     private final JLabel status = new JLabel();
@@ -90,6 +91,18 @@ public final class DuelWindow {
 
     public void show() {
         frame.setVisible(true);
+    }
+
+    public void show(JMenuBar menu) {
+        frame.setJMenuBar(menu);
+        frame.pack();
+        frame.setLocationRelativeTo(null);
+        show();
+    }
+
+    public void close() {
+        timer.stop();
+        frame.dispose();
     }
 
     private static JPanel lane(JLabel score, EpisodePanel view) {
@@ -162,7 +175,7 @@ public final class DuelWindow {
             start.setText("Rematch");
             status.setText(switch (match.result()) {
                 case PLAYER -> "You win" + tiebreak();
-                case AI -> "NEAT wins" + tiebreak();
+                case AI -> "AI wins" + tiebreak();
                 case DRAW -> "Draw";
             });
         }
@@ -175,7 +188,7 @@ public final class DuelWindow {
 
     private void refreshLabels() {
         playerScore.setText(scoreLabel("You", match.player()));
-        opponentScore.setText(scoreLabel("NEAT", match.opponent()));
+        opponentScore.setText(scoreLabel("AI", match.opponent()));
     }
 
     private String scoreLabel(String name, GameEpisode episode) {
