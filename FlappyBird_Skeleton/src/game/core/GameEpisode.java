@@ -88,7 +88,7 @@ public final class GameEpisode {
             powerUps.update();
         }
         if (mode != Mode.PIPES) {
-            monsters.update();
+            monsters.update(pipes.getPipes(), bird.getX(), bird.width);
         }
         if (mode == Mode.FULL) {
             bullets.update();

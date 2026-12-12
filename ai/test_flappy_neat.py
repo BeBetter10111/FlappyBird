@@ -79,19 +79,31 @@ class TrainingBridgeTests(unittest.TestCase):
         self.assertEqual(trace("pipes")[359][6], 800)
 
 
-class DuelMatchTests(unittest.TestCase):
+class JavaSimulationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sources = Path(__file__).with_name("tests")
+        classes = TemporaryDirectory(prefix="flappy-simulation-test-")
+        cls.addClassCleanup(classes.cleanup)
+        cls.classes = classes.name
+        subprocess.run(
+            ["javac", "-encoding", "UTF-8", "--release", "21", "-d", cls.classes,
+             "-sourcepath", str(SOURCE), str(sources / "DuelMatchTest.java"),
+             str(sources / "MonsterPlacementTest.java")],
+            cwd=ROOT, check=True,
+        )
+
+    def run_java_test(self, name):
+        subprocess.run(
+            ["java", "-Djava.awt.headless=true", "-cp", self.classes, f"game.ai.{name}"],
+            cwd=ROOT, check=True,
+        )
+
     def test_shared_replay_and_match_result(self):
-        source = Path(__file__).with_name("tests") / "DuelMatchTest.java"
-        with TemporaryDirectory(prefix="flappy-duel-test-") as classes:
-            subprocess.run(
-                ["javac", "-encoding", "UTF-8", "--release", "21", "-d", classes,
-                 "-sourcepath", str(SOURCE), str(source)],
-                cwd=ROOT, check=True,
-            )
-            subprocess.run(
-                ["java", "-Djava.awt.headless=true", "-cp", classes, "game.ai.DuelMatchTest"],
-                cwd=ROOT, check=True,
-            )
+        self.run_java_test("DuelMatchTest")
+
+    def test_monster_placement_keeps_a_flight_path_open(self):
+        self.run_java_test("MonsterPlacementTest")
 
 
 if __name__ == "__main__":
