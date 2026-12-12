@@ -9,6 +9,7 @@ import game.core.Updatable;
 import game.rendering.Renderable;
 import game.utils.AssetPaths;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,11 +49,11 @@ public class PowerUpManager implements Updatable, Renderable, Resettable {
     /** PipeManager gọi mỗi khi spawn cặp ống mới. */
     public void onPipePairSpawned(int spawnX, int gapCenterY) {
         //Kiểm
+        double rand = random.nextDouble();
         if (birdCollidable instanceof Bird && ((Bird) birdCollidable).isDashing()) {
             return;
         }
 
-        double rand = random.nextDouble();
         if (rand < DASH_SPAWN_CHANCE) {
             dashPowerUps.add(new DashPowerUp(dashIcon, spawnX, gapCenterY));
         } else if (rand < DASH_SPAWN_CHANCE + BULLET_SPAWN_CHANCE) {
@@ -103,5 +104,30 @@ public class PowerUpManager implements Updatable, Renderable, Resettable {
     public void reset() {
         dashPowerUps.clear();
         bulletPowerUps.clear();
+    }
+
+    public void setSeed(long seed) { random.setSeed(seed); }
+
+    public record Pickup(Rectangle bounds, int type) {}
+
+    public Pickup nextPickup(int birdX) {
+        Pickup closest = null;
+        for (DashPowerUp pickup : dashPowerUps) {
+            Rectangle bounds = pickup.getBounds();
+            if (isCloser(bounds, birdX, closest)) {
+                closest = new Pickup(bounds, 1);
+            }
+        }
+        for (BulletPowerUp pickup : bulletPowerUps) {
+            Rectangle bounds = pickup.getBounds();
+            if (isCloser(bounds, birdX, closest)) {
+                closest = new Pickup(bounds, -1);
+            }
+        }
+        return closest;
+    }
+
+    private static boolean isCloser(Rectangle bounds, int birdX, Pickup closest) {
+        return bounds.x + bounds.width > birdX && (closest == null || bounds.x < closest.bounds().x);
     }
 }

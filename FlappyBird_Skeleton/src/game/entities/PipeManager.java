@@ -72,4 +72,5 @@ public class PipeManager implements Updatable, Renderable, Resettable {
     }
 
     public List<Pipe> getPipes() { return pipes; }
+    public void setSeed(long seed) { factory.setSeed(seed); }
 }

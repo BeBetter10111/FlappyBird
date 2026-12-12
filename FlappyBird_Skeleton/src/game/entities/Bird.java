@@ -17,9 +17,10 @@ public class Bird implements Updatable, Renderable, Collidable, Resettable {
     private BufferedImage[] image; 
     private int frameIndex; 
     private double velocityY; 
-    private long lastFlapTime; 
-    private long lastFireTime; 
-    private static final int FIRE_COOLDOWN = 500; 
+    private int animationTicks;
+    private int ticksSinceShot;
+    private static final int ANIMATION_TICKS = GameConstants.BIRD_FLAP_INTERVAL * GameConstants.FPS / 1000;
+    private static final int FIRE_COOLDOWN_TICKS = GameConstants.BULLET_COOLDOWN * GameConstants.FPS / 1000;
     private int bulletCount = 0; 
 
     public Bird(AssetLoader loader, DashController dashController) {
@@ -35,8 +36,6 @@ public class Bird implements Updatable, Renderable, Collidable, Resettable {
         this.y = GameConstants.BIRD_START_Y;
         this.frameIndex = 0;
         this.velocityY = 0;
-        this.lastFlapTime = System.currentTimeMillis();
-        this.lastFireTime = System.currentTimeMillis();
     }
 
     public void setBulletManager(BulletManager bulletManager) {
@@ -47,19 +46,17 @@ public class Bird implements Updatable, Renderable, Collidable, Resettable {
     public void update() {
         velocityY += GameConstants.GRAVITY;
         y += (int) velocityY; 
-        long now = System.currentTimeMillis(); 
-        if (now - lastFlapTime >= GameConstants.BIRD_FLAP_INTERVAL) {
-            if (image != null && image.length > 0) {
-                frameIndex = (frameIndex + 1) % image.length;
-            }
-            lastFlapTime = now;
+        if (++animationTicks >= ANIMATION_TICKS) {
+            frameIndex = (frameIndex + 1) % image.length;
+            animationTicks = 0;
         }
-        
-        // Tự động bắn đạn nếu có bullet
-        if (bulletCount > 0 && now - lastFireTime >= FIRE_COOLDOWN && bulletManager != null) {
+        if (ticksSinceShot < FIRE_COOLDOWN_TICKS) {
+            ticksSinceShot++;
+        }
+        if (bulletCount > 0 && ticksSinceShot >= FIRE_COOLDOWN_TICKS && bulletManager != null) {
             bulletManager.fire(x + width / 2, y);
             bulletCount--;
-            lastFireTime = now;
+            ticksSinceShot = 0;
         }
         
         dashController.update();
@@ -88,8 +85,8 @@ public class Bird implements Updatable, Renderable, Collidable, Resettable {
         velocityY = 0;
         frameIndex = 0;
         bulletCount = 0;
-        lastFlapTime = System.currentTimeMillis();
-        lastFireTime = System.currentTimeMillis();
+        animationTicks = 0;
+        ticksSinceShot = 0;
         dashController.reset();
     }
 
@@ -114,4 +111,5 @@ public class Bird implements Updatable, Renderable, Collidable, Resettable {
     public int getX() { return x; }
     public int getY() { return y; }
     public double getVelocityY() { return velocityY; }
+    public int getBulletCount() { return bulletCount; }
 }

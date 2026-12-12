@@ -2,7 +2,7 @@
 
 A feature-rich implementation of the classic Flappy Bird game in Java, showcasing professional Object-Oriented Programming principles, SOLID design patterns, and enterprise-level software architecture.
 
-![Java](https://img.shields.io/badge/Java-11+-orange)
+![Java](https://img.shields.io/badge/Java-21+-orange)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![OOP](https://img.shields.io/badge/OOP-SOLID%20Principles-green)
 ![Design Patterns](https://img.shields.io/badge/Design%20Patterns-7%20Patterns-purple)
@@ -47,13 +47,13 @@ The project serves as an educational resource for:
 - **Monster Enemies**: Additional challenge with intelligent opponent behavior
 - **Sound Effects**: Audio feedback for gameplay events
 - **Score Tracking**: Real-time score display and management
-- **Game State Management**: Pause, resume, and reset functionality
+- **Play vs AI**: Side-by-side matches against a trained NEAT agent
 
 ---
 
 ## 📦 Requirements
 
-- **Java**: 11 or higher
+- **Java**: JDK 21 or newer
 - **Platform**: Windows, macOS, or Linux
 - **IDE** (optional): IntelliJ IDEA, Eclipse, or any Java IDE
 - **RAM**: 512 MB minimum
@@ -70,78 +70,61 @@ The project serves as an educational resource for:
 
 2. **Configure Project Structure**
    - Right-click on the `assets` folder → Mark Directory As → Resources Root
-   - Right-click on the `src` folder → Mark Directory As → Sources Root
+   - Mark `FlappyBird_Skeleton/src` as the Sources Root
 
 3. **Run the Game**
-   - Locate `src/game/Main.java`
+   - Open `FlappyBird_Skeleton/src/game/Main.java` with the repository root as the working directory
    - Right-click and select "Run 'Main.main()'"
 
 ### Option 2: Command Line
 
-**Windows:**
-```bash
-javac -d out -sourcepath src src/game/Main.java
-java -cp "out;assets" game.Main
+From the repository root on Windows, macOS, or Linux:
+
+```sh
+javac -encoding UTF-8 --release 21 -d out/local -sourcepath FlappyBird_Skeleton/src FlappyBird_Skeleton/src/game/Main.java
+java -cp out/local game.Main
 ```
 
-**macOS/Linux:**
-```bash
-javac -d out -sourcepath src src/game/Main.java
-java -cp "out:assets" game.Main
-```
+## Play Against and Train a NEAT Agent
 
-### Option 3: Build Script (if available)
+Select **Game > Play vs AI** in Swing to play against the bundled model. Press **Space** to start or flap. Both lanes use the same seed and full game rules. If one bird crashes, the other keeps playing until it crashes or reaches the 15,000-tick limit. The higher score wins, with survival time breaking a tie. **Rematch** replays the same seed.
 
-```bash
-./build.sh        # macOS/Linux
-build.bat         # Windows
-```
-
----
-
-## Train and Watch a NEAT Agent
-
-Use JDK 21 or newer (`java` and `javac` on `PATH`) and Python 3.10 or newer. Run these commands from the repository root in PowerShell:
+Run these commands from the repository root in PowerShell with JDK 21 and Python 3.10 or newer:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r ai/requirements.txt
-.\.venv\Scripts\python ai/flappy_neat.py train --generations 15
-.\.venv\Scripts\python ai/flappy_neat.py evaluate
-.\.venv\Scripts\python ai/flappy_neat.py watch --seed 101
+.\.venv\Scripts\python ai/flappy_neat.py train --mode pipes --generations 15
+.\.venv\Scripts\python ai/flappy_neat.py train --mode enemies --warm-start out/neat/pipes/checkpoint-15 --generations 12
+.\.venv\Scripts\python ai/flappy_neat.py train --mode full --warm-start out/neat/enemies/checkpoint-27 --run-dir out/neat/full-short --generations 24
+.\.venv\Scripts\python ai/flappy_neat.py train --mode full --warm-start out/neat/full-short/checkpoint-51 --max-ticks 15000 --generations 12
+.\.venv\Scripts\python ai/flappy_neat.py evaluate --mode pipes
+.\.venv\Scripts\python ai/flappy_neat.py evaluate --mode full
+.\.venv\Scripts\python ai/flappy_neat.py watch --mode full --seed 101
+.\.venv\Scripts\python ai/flappy_neat.py duel --seed 101
 ```
 
-The trainer compiles the Java bridge and runs batches of seeded, pipe-only episodes without opening a window. The agent observes its vertical position and velocity, the horizontal distance to the next pipe, and its vertical offset from the gap. It chooses whether to flap at each tick. Fitness combines pipes cleared and a survival bonus over three fixed training seeds. Each episode runs for up to 3,000 ticks.
+NEAT evolves feed-forward networks in Python. Java evaluates each policy in the tick-based simulation used in Swing. The policy sees the next gap, the closest enemy and pickup, remaining ammunition, and dash state. Its action is to flap or wait. Collecting pickups triggers dash or grants bullets that fire automatically.
 
-Training saves `winner.json` and one checkpoint per generation in `out/neat/run/`. The `evaluate` command compares the winner against random and rule-based agents on five held-out seeds. The initial goal is at least 20 pipes on four seeds. The `watch` command opens Swing and plays one seeded episode using the saved model.
+Each stage saves `winner.json`, a portable `winner.policy`, and a checkpoint per generation in `out/neat/<mode>/`. The full mode trains on 12 fixed seeds. Swing uses a locally trained full-mode policy when available. Evaluation compares the trained agent with random and rule-based agents on 10 held-out seeds and reports the episode end condition. The pipe-only target is at least 100 pipes on 8 of 10 seeds.
 
-To continue training from a checkpoint produced by your own run, replace the example checkpoint number with the one you want to resume. Choose a new `--run-dir` for a fresh experiment, and pass `--model <path-to-winner.json>` to evaluate or watch its winner.
+Use `--resume` to continue a checkpoint you created. Use `--warm-start` with a new run directory when changing mode or duration. Evaluation accepts `winner.json` or `winner.policy`. Watch uses `winner.json`, and duel uses `winner.policy`.
 
 ```powershell
-.\.venv\Scripts\python ai/flappy_neat.py train --resume out/neat/run/checkpoint-15 --generations 5
+.\.venv\Scripts\python ai/flappy_neat.py train --resume out/neat/full/checkpoint-63 --generations 5
 ```
 
-Run the simulator's repeatability and scoring checks with `.\.venv\Scripts\python -m unittest discover -s ai`.
+Run the simulator and match checks with `.\.venv\Scripts\python -m unittest discover -s ai`.
 
 ## How to Play
 
 | Action | Control | Effect |
 |--------|---------|--------|
-| **Flap** | SPACE or CLICK | Make the bird jump |
-| **Pause** | P | Pause/Resume game |
-| **Reset** | R | Start a new game |
-| **Dash** | D (if available) | Activate dash power-up (sprint mode) |
-| **Shoot** | S (if available) | Fire bullets (if bullet power-up active) |
+| Start, flap, or restart | Space | Start a run or make the bird jump |
+| Dash | Collect the dash pickup | Change speed and briefly pass through hazards |
+| Shoot | Collect the bullet pickup | Load three bullets that fire automatically |
 
-**Objective:**
-- Navigate the bird through the gaps in the pipes
-- Avoid collisions with pipes, ground, and monsters
-- Collect power-ups to gain advantages
-- Achieve the highest score possible
-
-**Scoring:**
-- +1 point for each pipe successfully passed
-- Bonus points when collecting power-ups
+Avoid the pipes, enemies, and edges of the play area. Score one point for each pipe pair you clear.
 
 ---
 

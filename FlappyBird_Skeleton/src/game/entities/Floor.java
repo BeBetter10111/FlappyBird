@@ -32,4 +32,8 @@ public class Floor implements Updatable, Renderable {
         g.drawImage(image, xPosition, GameConstants.FLOOR_Y, null);
         g.drawImage(image, xPosition + GameConstants.FLOOR_WIDTH, GameConstants.FLOOR_Y, null);
     }
+
+    public void reset() {
+        xPosition = 0;
+    }
 }

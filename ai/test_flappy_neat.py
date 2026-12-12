@@ -1,6 +1,11 @@
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 
-from flappy_neat import heuristic, java_bridge, rollout
+from flappy_neat import (
+    ROOT, SOURCE, encode_policies, evaluate_policies, heuristic, java_bridge, load_policy, rollout,
+)
 
 
 class TrainingBridgeTests(unittest.TestCase):
@@ -43,6 +48,50 @@ class TrainingBridgeTests(unittest.TestCase):
             else:
                 self.fail("The bird should hit the floor without flapping")
             self.assertEqual(self.exchange({"step": "1"}), [None])
+
+    def test_native_policy_matches_tick_by_tick_policy_in_full_mode(self):
+        model = {
+            "inputs": list(range(-1, -13, -1)),
+            "outputs": [0],
+            "nodes": [(0, "tanh", "sum", -0.3, 1.0,
+                       [(-2, 1.0), (-4, 2.0), (-5, 0.04), (-8, -0.02), (-12, 0.03)])],
+        }
+        encoded = encode_policies([model])
+        for seed in (11, 37):
+            with self.subTest(seed=seed):
+                [stepped] = rollout(self.exchange, [load_policy(model)], seed, 1000, mode="full")
+                [(score, ticks, _)] = evaluate_policies(self.exchange, encoded, seed, 1000, "full")
+                self.assertEqual(stepped, (score, ticks))
+
+    def test_enemy_deadline_is_deterministic_and_mode_specific(self):
+        def trace(mode):
+            [state] = self.exchange({"reset": 11, "count": 1, "mode": mode})
+            observations = []
+            for _ in range(360):
+                [state] = self.exchange({"step": "1" if heuristic(state) else "0"})
+                observations.append(state)
+            return observations
+
+        enemies = trace("enemies")
+        self.assertEqual(enemies, trace("enemies"))
+        self.assertEqual(enemies[358][6], 800)
+        self.assertLess(enemies[359][6], 800)
+        self.assertEqual(trace("pipes")[359][6], 800)
+
+
+class DuelMatchTests(unittest.TestCase):
+    def test_shared_replay_and_match_result(self):
+        source = Path(__file__).with_name("tests") / "DuelMatchTest.java"
+        with TemporaryDirectory(prefix="flappy-duel-test-") as classes:
+            subprocess.run(
+                ["javac", "-encoding", "UTF-8", "--release", "21", "-d", classes,
+                 "-sourcepath", str(SOURCE), str(source)],
+                cwd=ROOT, check=True,
+            )
+            subprocess.run(
+                ["java", "-Djava.awt.headless=true", "-cp", classes, "game.ai.DuelMatchTest"],
+                cwd=ROOT, check=True,
+            )
 
 
 if __name__ == "__main__":
