@@ -1,55 +1,44 @@
 package game.entities;
 
 import game.core.Collidable;
-import game.core.Updatable;
 import game.rendering.Renderable;
 
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
-/**
- * Quái — có HP, di chuyển từ phải sang trái như pipe.
- * Bullet trúng → takeDamage(1). HP <= 0 → chết.
- */
-public class Monster implements Updatable, Renderable, Collidable {
-
-    private int x;
-    private int y;
-    private int hp;
-    private boolean alive;
+public class Monster implements Renderable, Collidable {
     private final BufferedImage sprite;
+    private final Pipe nextPipe;
+    private final int offsetX;
+    private final int y;
+    private int hp;
+    private boolean alive = true;
 
-    public Monster(BufferedImage sprite, int x, int y, int hp) {
+    Monster(BufferedImage sprite, Pipe nextPipe, int x, int y, int hp) {
         this.sprite = sprite;
-        this.x = x;
+        this.nextPipe = nextPipe;
+        this.offsetX = x - nextPipe.getX();
         this.y = y;
         this.hp = hp;
-        this.alive = true;
-    }
-
-    @Override
-    public void update() {
-        x -= 2; 
     }
 
     @Override
     public void render(Graphics2D g) {
-
         if (alive) {
-            g.drawImage(sprite, x, y, null);
+            g.drawImage(sprite, getX(), y, null);
         } else {
             g.setColor(java.awt.Color.RED);
-            g.fillRect(x, y, sprite.getWidth(), sprite.getHeight());
+            g.fillRect(getX(), y, sprite.getWidth(), sprite.getHeight());
         }
     }
 
     @Override
     public Rectangle getBounds() {
         if (alive) {
-            return new Rectangle(x, y, sprite.getWidth(), sprite.getHeight());
+            return new Rectangle(getX(), y, sprite.getWidth(), sprite.getHeight());
         }
-        return new Rectangle(0, 0, 0, 0); 
+        return new Rectangle();
     }
 
     @Override
@@ -57,22 +46,16 @@ public class Monster implements Updatable, Renderable, Collidable {
         return getBounds().intersects(other.getBounds());
     }
 
-    public void takeDamage(int dmg) {
-        hp -= dmg;
+    public void takeDamage(int damage) {
+        hp -= damage;
         if (hp <= 0) {
             alive = false;
         }
     }
 
-    public boolean isAlive()     { return alive; }
-    public boolean isOffScreen() {
-        if (x < -sprite.getWidth()) {
-            return true;
-        }
-        return false;
-    }
-
+    public boolean isAlive() { return alive; }
+    public boolean isOffScreen() { return getX() + sprite.getWidth() <= 0; }
     public int getHp() { return hp; }
-    public int getX()  { return x; }
-    public int getY()  { return y; }
+    public int getX() { return nextPipe.getX() + offsetX; }
+    public int getY() { return y; }
 }

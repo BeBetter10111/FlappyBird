@@ -64,8 +64,8 @@ public class GameLoopBuilder {
         if (bulletManager == null) bulletManager = new BulletManager(assetLoader);
         
 
-        return new GameLoop(soundPlayer, bird, pipeManager,
-            powerUpManager, floor, scoreManager, collisionDetector,
-            backgroundRenderer, hudRenderer, monsterManager, bulletManager);
+        GameEpisode episode = new GameEpisode(bird, pipeManager, collisionDetector, scoreManager,
+                monsterManager, bulletManager, powerUpManager, soundPlayer);
+        return new GameLoop(episode, floor, backgroundRenderer, hudRenderer);
     }
 }
